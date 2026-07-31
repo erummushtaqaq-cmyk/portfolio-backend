@@ -4,6 +4,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
+const fs = require('fs');
+const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 
 const authRoutes = require('./routes/auth');
@@ -18,6 +20,16 @@ const auth = require('./middleware/auth');
 const authorizeRoles = require('./middleware/role');
 
 const app = express();
+
+const logsDir = path.join(__dirname, 'logs');
+if (!fs.existsSync(logsDir)) {
+  fs.mkdirSync(logsDir);
+}
+
+const accessLogStream = fs.createWriteStream(path.join(logsDir, 'access.log'), { flags: 'a' });
+
+app.use(morgan('combined', { stream: accessLogStream }));
+app.use(morgan('dev'));
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -68,7 +80,10 @@ app.use((req, res) => {
 });
 
 app.use((err, req, res, next) => {
+  const errorLog = `[${new Date().toISOString()}] ${err.stack || err.message}\n`;
+  fs.appendFile(path.join(logsDir, 'error.log'), errorLog, () => {});
   console.error(err);
+
   res.status(err.status || 500).json({ message: err.message || 'Internal server error' });
 });
 
