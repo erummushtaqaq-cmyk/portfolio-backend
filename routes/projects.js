@@ -5,14 +5,42 @@ const auth = require('../middleware/auth');
 
 const router = express.Router();
 
-// URL validation
 const urlRegex = /^(https?:\/\/)?([\w.-]+)+(:\d+)?(\/([\w/_.]*)?)?$/i;
 
-// @route   GET /api/projects
-// @desc    Get all projects (public)
+const categories = [
+  'Web Development',
+  'Mobile Development',
+  'Graphic Design',
+  'Data Analysis',
+];
+
+// GET /api/projects
+// Get all projects, with optional search and category filters
 router.get('/', async (req, res, next) => {
   try {
-    const projects = await Project.find()
+    const { search, category } = req.query;
+
+    const filter = {};
+
+    if (search) {
+      filter.$or = [
+        { title: { $regex: search, $options: 'i' } },
+        { techStack: { $regex: search, $options: 'i' } },
+      ];
+    }
+
+    if (category) {
+      if (!categories.includes(category)) {
+        return res.status(400).json({
+          message: 'Invalid project category',
+          allowedCategories: categories,
+        });
+      }
+
+      filter.category = category;
+    }
+
+    const projects = await Project.find(filter)
       .populate('owner', 'username email')
       .sort({ createdAt: -1 });
 
@@ -22,19 +50,23 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// @route   GET /api/projects/:id
-// @desc    Get a single project (public)
+// GET /api/projects/:id
+// Get a single project
 router.get('/:id', async (req, res, next) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-      return res.status(400).json({ message: 'Invalid project ID' });
+      return res.status(400).json({
+        message: 'Invalid project ID',
+      });
     }
 
     const project = await Project.findById(req.params.id)
       .populate('owner', 'username email');
 
     if (!project) {
-      return res.status(404).json({ message: 'Project not found' });
+      return res.status(404).json({
+        message: 'Project not found',
+      });
     }
 
     res.status(200).json(project);
@@ -43,18 +75,33 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// @route   POST /api/projects
-// @desc    Create a new project (protected)
+// POST /api/projects
+// Create a new project
 router.post('/', auth, async (req, res, next) => {
   try {
-    let { title, description, techStack, githubLink, liveLink } = req.body;
+    let {
+      title,
+      description,
+      techStack,
+      category,
+      githubLink,
+      liveLink,
+    } = req.body;
 
     title = title?.trim();
     description = description?.trim();
+    category = category?.trim();
 
-    if (!title || !description) {
+    if (!title || !description || !category) {
       return res.status(400).json({
-        message: 'Title and description are required',
+        message: 'Title, description, and category are required',
+      });
+    }
+
+    if (!categories.includes(category)) {
+      return res.status(400).json({
+        message: 'Invalid project category',
+        allowedCategories: categories,
       });
     }
 
@@ -74,6 +121,7 @@ router.post('/', auth, async (req, res, next) => {
       title,
       description,
       techStack,
+      category,
       githubLink,
       liveLink,
       owner: req.user.id,
@@ -92,8 +140,8 @@ router.post('/', auth, async (req, res, next) => {
   }
 });
 
-// @route   PUT /api/projects/:id
-// @desc    Update a project (protected, owner only)
+// PUT /api/projects/:id
+// Update a project
 router.put('/:id', auth, async (req, res, next) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -120,9 +168,20 @@ router.put('/:id', auth, async (req, res, next) => {
       title: req.body.title?.trim(),
       description: req.body.description?.trim(),
       techStack: req.body.techStack,
+      category: req.body.category?.trim(),
       githubLink: req.body.githubLink,
       liveLink: req.body.liveLink,
     };
+
+    if (
+      allowedUpdates.category &&
+      !categories.includes(allowedUpdates.category)
+    ) {
+      return res.status(400).json({
+        message: 'Invalid project category',
+        allowedCategories: categories,
+      });
+    }
 
     if (
       allowedUpdates.githubLink &&
@@ -164,8 +223,8 @@ router.put('/:id', auth, async (req, res, next) => {
   }
 });
 
-// @route   DELETE /api/projects/:id
-// @desc    Delete a project (protected, owner only)
+// DELETE /api/projects/:id
+// Delete a project
 router.delete('/:id', auth, async (req, res, next) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
@@ -200,6 +259,14 @@ router.delete('/:id', auth, async (req, res, next) => {
   } catch (err) {
     next(err);
   }
+});
+
+// GET /api/projects/categories/list
+// Get available project categories
+router.get('/categories/list', (req, res) => {
+  res.status(200).json({
+    categories,
+  });
 });
 
 module.exports = router;

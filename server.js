@@ -9,6 +9,9 @@ const projectRoutes = require('./routes/projects');
 const profileRoutes = require('./routes/profile');
 const skillRoutes = require('./routes/skills');
 
+const Project = require('./models/Project');
+const Skill = require('./models/Skill');
+
 const auth = require('./middleware/auth');
 const authorizeRoles = require('./middleware/role');
 
@@ -27,6 +30,45 @@ app.get('/api/admin/test', auth, authorizeRoles('admin'), (req, res) => {
     message: 'Admin access granted',
     user: req.user,
   });
+});
+
+app.get('/api/dashboard/stats', auth, async (req, res, next) => {
+  try {
+    const totalProjects = await Project.countDocuments();
+    const totalSkills = await Skill.countDocuments();
+
+    const categoryCounts = await Project.aggregate([
+      {
+        $group: {
+          _id: '$category',
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          category: '$_id',
+          count: 1,
+        },
+      },
+      {
+        $sort: {
+          category: 1,
+        },
+      },
+    ]);
+
+    res.status(200).json({
+      message: 'Dashboard statistics retrieved successfully',
+      statistics: {
+        totalProjects,
+        totalSkills,
+        categoryCounts,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
 });
 
 app.use((req, res) => {

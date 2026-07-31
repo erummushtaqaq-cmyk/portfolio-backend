@@ -7,22 +7,40 @@ const projectSchema = new mongoose.Schema(
       required: [true, 'Project title is required'],
       trim: true,
     },
+
     description: {
       type: String,
       required: [true, 'Project description is required'],
+      trim: true,
     },
+
     techStack: {
       type: [String],
       default: [],
     },
+
+    category: {
+      type: String,
+      enum: [
+        'Web Development',
+        'Mobile Development',
+        'Graphic Design',
+        'Data Analysis',
+      ],
+      required: [true, 'Project category is required'],
+      trim: true,
+    },
+
     githubLink: {
       type: String,
       trim: true,
     },
+
     liveLink: {
       type: String,
       trim: true,
     },
+
     owner: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
