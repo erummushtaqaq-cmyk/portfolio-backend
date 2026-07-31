@@ -1,9 +1,10 @@
-require('dotenv').config();
+﻿require('dotenv').config();
 
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 const path = require('path');
+const rateLimit = require('express-rate-limit');
 
 const authRoutes = require('./routes/auth');
 const projectRoutes = require('./routes/projects');
@@ -18,6 +19,13 @@ const authorizeRoles = require('./middleware/role');
 
 const app = express();
 
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 100,
+  message: { message: 'Too many requests from this IP, please try again later.' },
+});
+
+app.use(limiter);
 app.use(cors());
 app.use(express.json());
 
@@ -41,33 +49,14 @@ app.get('/api/dashboard/stats', auth, async (req, res, next) => {
     const totalSkills = await Skill.countDocuments();
 
     const categoryCounts = await Project.aggregate([
-      {
-        $group: {
-          _id: '$category',
-          count: { $sum: 1 },
-        },
-      },
-      {
-        $project: {
-          _id: 0,
-          category: '$_id',
-          count: 1,
-        },
-      },
-      {
-        $sort: {
-          category: 1,
-        },
-      },
+      { $group: { _id: '$category', count: { $sum: 1 } } },
+      { $project: { _id: 0, category: '$_id', count: 1 } },
+      { $sort: { category: 1 } },
     ]);
 
     res.status(200).json({
       message: 'Dashboard statistics retrieved successfully',
-      statistics: {
-        totalProjects,
-        totalSkills,
-        categoryCounts,
-      },
+      statistics: { totalProjects, totalSkills, categoryCounts },
     });
   } catch (err) {
     next(err);
@@ -75,17 +64,12 @@ app.get('/api/dashboard/stats', auth, async (req, res, next) => {
 });
 
 app.use((req, res) => {
-  res.status(404).json({
-    message: 'Route not found',
-  });
+  res.status(404).json({ message: 'Route not found' });
 });
 
 app.use((err, req, res, next) => {
   console.error(err);
-
-  res.status(err.status || 500).json({
-    message: err.message || 'Internal server error',
-  });
+  res.status(err.status || 500).json({ message: err.message || 'Internal server error' });
 });
 
 const PORT = process.env.PORT || 5000;
@@ -100,7 +84,6 @@ mongoose
   .connect(MONGODB_URI)
   .then(() => {
     console.log('MongoDB connected successfully');
-
     app.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
     });

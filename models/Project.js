@@ -1,4 +1,4 @@
-const mongoose = require('mongoose');
+﻿const mongoose = require('mongoose');
 
 const projectSchema = new mongoose.Schema(
   {
@@ -18,16 +18,11 @@ const projectSchema = new mongoose.Schema(
     category: {
       type: String,
       trim: true,
-      default: null,
     },
     status: {
       type: String,
       enum: ['Planning', 'In Progress', 'Completed'],
       default: 'Planning',
-    },
-    image: {
-      type: String,
-      default: null,
     },
     githubLink: {
       type: String,
@@ -45,5 +40,10 @@ const projectSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+projectSchema.index({ title: 'text', techStack: 'text' });
+projectSchema.index({ category: 1 });
+projectSchema.index({ status: 1 });
+projectSchema.index({ owner: 1 });
 
 module.exports = mongoose.model('Project', projectSchema);
