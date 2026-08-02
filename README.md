@@ -123,3 +123,51 @@ https://outstanding-reverence-production-3491.up.railway.app
 
 Example health check:
 GET https://outstanding-reverence-production-3491.up.railway.app/
+
+## Database Models
+
+### User
+- username (String, required, unique, min 3 chars)
+- email (String, required, unique, valid email format)
+- password (String, required, hashed with bcrypt, min 6 chars)
+- timestamps (createdAt, updatedAt)
+
+### Project
+- title (String, required)
+- description (String, required)
+- techStack (Array of Strings)
+- category (String, one of: Web Development, Mobile Development, Graphic Design, Data Analysis)
+- status (String, one of: Planning, In Progress, Completed)
+- githubLink (String, optional, validated URL)
+- liveLink (String, optional, validated URL)
+- owner (ObjectId, references User)
+- timestamps (createdAt, updatedAt)
+- Indexes: text index on title/techStack, index on category, status, owner
+
+### Skill
+- name (String, required)
+- level (String)
+- owner (ObjectId, references User)
+
+### ActivityLog
+- user (ObjectId, references User)
+- action (String, one of: LOGIN, PROJECT_CREATED, PROJECT_UPDATED, PROJECT_DELETED, PROFILE_UPDATED)
+- details (String)
+- timestamps (createdAt)
+
+## Environment Variables
+
+| Variable | Description | Required |
+|----------|-------------|----------|
+| MONGODB_URI | MongoDB Atlas connection string | Yes |
+| JWT_SECRET | Secret key used to sign JWT tokens | Yes |
+| PORT | Port the server listens on (Railway auto-assigns in production) | No, defaults to 5000 locally |
+
+Never commit the .env file to version control. It is excluded via .gitignore.
+
+## Performance & Optimization Notes
+
+- Database indexes added on the Project model (title/techStack text index, category, status, owner) to speed up search and filter queries.
+- Pagination implemented on the projects list endpoint to avoid loading large result sets at once.
+- Rate limiting (100 requests per 15 minutes per IP) protects against excessive load and abuse.
+- Centralized error handling avoids duplicate error-handling logic across routes.
