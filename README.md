@@ -116,3 +116,10 @@ portfolio-backend/
 
 GitHub:
 https://github.com/erummushtaqaq-cmyk
+## Live Demo
+
+The backend is deployed and live at:
+https://outstanding-reverence-production-3491.up.railway.app
+
+Example health check:
+GET https://outstanding-reverence-production-3491.up.railway.app/
